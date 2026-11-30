@@ -58,6 +58,7 @@ struct eMapArmy {
     double fTravelFrac;
 
     int fArmySize; // 0, 1, 2, 3
+    bool fNavy = false;
     std::vector<eHeroType> fHeroes;
 
     eArmyReason fReason;
@@ -116,6 +117,7 @@ std::vector<eMapArmy> getArmies(eGameBoard& board) {
                 army.fTravelTo = toCity;
             }
             const int s = forces.fSoldiers.size();
+            army.fNavy = !forces.fTriremes.empty();
             if(s == 0) {
                 army.fArmySize = 0;
             } else {
@@ -452,6 +454,11 @@ void eWorldMapWidget::paintEvent(ePainter& p) {
                 x += dx;
             }
 
+            if(army.fNavy) {
+                p.drawTexture(x, y, texs.fShipsIcon, eAlignment::center);
+                x += dx;
+            }
+
             for(const auto h : army.fHeroes) {
                 stdsptr<eTexture> tex;
                 switch(h) {
@@ -490,7 +497,7 @@ void eWorldMapWidget::paintEvent(ePainter& p) {
 
 bool eWorldMapWidget::mousePressEvent(const eMouseEvent& e) {
     if(e.button() == eMouseButton::right) {
-        if(mSelectCityAction) mSelectCityAction(nullptr);
+        if(!mSelectColonyMode && mSelectCityAction) mSelectCityAction(nullptr);
         return true;
     } else {
         return false;
