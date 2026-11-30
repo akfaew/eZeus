@@ -145,9 +145,8 @@ void eSettingsMenu::initialize(const eApplyAction& settingsA,
         col1->addWidget(fs);
 
         fs->setPressAction([this, fs, fullscreenA]() {
-            const bool f = !mSettings.fFullscreen;
+            const bool f = fullscreenA(!mSettings.fFullscreen);
             mSettings.fFullscreen = f;
-            fullscreenA(f);
             fs->setText(f ? eLanguage::zeusText(42, 2) : // windowed screen
                             eLanguage::zeusText(42, 1)); // full screen
             fs->fitContent();

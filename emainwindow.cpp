@@ -19,6 +19,7 @@
 #include "fileIO/ereadstream.h"
 
 #include <chrono>
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 
@@ -45,8 +46,8 @@ bool eMainWindow::initialize(const eSettings& settings) {
     const int w = res.width();
     const int h = res.height();
     const auto window = SDL_CreateWindow("eZeus",
-                                         SDL_WINDOWPOS_UNDEFINED,
-                                         SDL_WINDOWPOS_UNDEFINED,
+                                         SDL_WINDOWPOS_CENTERED,
+                                         SDL_WINDOWPOS_CENTERED,
                                          w, h, SDL_WINDOW_SHOWN);
 
     if(!window) {
@@ -63,15 +64,19 @@ bool eMainWindow::initialize(const eSettings& settings) {
         SDL_DestroyWindow(window);
         return false;
     }
+    if(SDL_RenderSetLogicalSize(renderer, w, h) < 0) {
+        SDL_Log("Could not set the renderer resolution: %s", SDL_GetError());
+        SDL_DestroyRenderer(renderer);
+        SDL_DestroyWindow(window);
+        return false;
+    }
 
     if(mSdlWindow) SDL_DestroyWindow(mSdlWindow);
     if(mSdlRenderer) SDL_DestroyRenderer(mSdlRenderer);
     mSdlWindow = window;
     mSdlRenderer = renderer;
-    setResolution(res);
-    setFullscreen(settings.fFullscreen);
     mSettings = settings;
-    SDL_SetWindowPosition(window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
+    setFullscreen(settings.fFullscreen);
 
     const std::string icoPath = eGameDir::path("zeus.ico");
     const auto icon = IMG_Load(icoPath.c_str());
@@ -100,19 +105,39 @@ void eMainWindow::addSlot(const eSlot& slot) {
 }
 
 void eMainWindow::setResolution(const eResolution& res) {
-    if(mSettings.fRes == res && !mFirstFullscrenSetting) return;
-    mFirstResolutionSetting = false;
-    mSettings.fRes = res;
+    if(mSettings.fRes == res) return;
     const int w = res.width();
     const int h = res.height();
-    SDL_SetWindowSize(mSdlWindow, w, h);
+    if(SDL_RenderSetLogicalSize(mSdlRenderer, w, h) < 0) {
+        SDL_Log("Could not set the renderer resolution: %s", SDL_GetError());
+        return;
+    }
+    mSettings.fRes = res;
+    if(!mSettings.fFullscreen) SDL_SetWindowSize(mSdlWindow, w, h);
 }
 
-void eMainWindow::setFullscreen(const bool f) {
-    if(mSettings.fFullscreen == f && !mFirstFullscrenSetting) return;
-    mFirstFullscrenSetting = false;
-    mSettings.fFullscreen = f;
-    SDL_SetWindowFullscreen(mSdlWindow, f ? SDL_WINDOW_FULLSCREEN : 0);
+bool eMainWindow::setFullscreen(const bool fullscreen) {
+    const bool wasFullscreen = SDL_GetWindowFlags(mSdlWindow) & SDL_WINDOW_FULLSCREEN;
+    if(fullscreen != wasFullscreen) {
+        const Uint32 flags = fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0;
+        if(SDL_SetWindowFullscreen(mSdlWindow, flags) < 0) {
+            SDL_Log("Could not change the fullscreen mode: %s", SDL_GetError());
+        } else if(!fullscreen) {
+            SDL_SetWindowSize(mSdlWindow, width(), height());
+        }
+    }
+    mSettings.fFullscreen = SDL_GetWindowFlags(mSdlWindow) & SDL_WINDOW_FULLSCREEN;
+    return mSettings.fFullscreen;
+}
+
+SDL_Point eMainWindow::mousePosition() const {
+    int windowX;
+    int windowY;
+    SDL_GetMouseState(&windowX, &windowY);
+    float x;
+    float y;
+    SDL_RenderWindowToLogical(mSdlRenderer, windowX, windowY, &x, &y);
+    return {static_cast<int>(std::floor(x)), static_cast<int>(std::floor(y))};
 }
 
 void eMainWindow::startGameAction(eGameBoard* const board,
@@ -398,10 +423,13 @@ void eMainWindow::showSettingsMenu() {
     esm->resize(width(), height());
 
     const auto applyA = [this](const eSettings& settings) {
-        const bool loadNeeded = settings.fRes != mSettings.fRes;
+        const auto previousResolution = mSettings.fRes;
+        const bool fullscreen = setFullscreen(settings.fFullscreen);
         setResolution(settings.fRes);
-        setFullscreen(settings.fFullscreen);
+        const auto appliedResolution = mSettings.fRes;
         mSettings = settings;
+        mSettings.fRes = appliedResolution;
+        mSettings.fFullscreen = fullscreen;
         mSettings.write();
         if(!mSettings.fTinyTextures &&
            !mSettings.fSmallTextures &&
@@ -410,13 +438,13 @@ void eMainWindow::showSettingsMenu() {
             mSettings.fSmallTextures = true;
         }
         eGameTextures::setSettings(mSettings);
-        if(loadNeeded) showMenuLoading();
+        if(appliedResolution != previousResolution) showMenuLoading();
         else showMainMenu();
     };
-    const auto fullscrennA = [this](const bool f) {
-        setFullscreen(f);
+    const auto fullscreenA = [this](const bool fullscreen) {
+        return setFullscreen(fullscreen);
     };
-    esm->initialize(applyA, fullscrennA);
+    esm->initialize(applyA, fullscreenA);
     setWidget(esm);
 }
 
@@ -574,8 +602,7 @@ int eMainWindow::exec() {
         const auto fpsStart = high_resolution_clock::now();
 
         while(SDL_PollEvent(&e)) {
-            int x, y;
-            SDL_GetMouseState(&x, &y);
+            const auto [x, y] = mousePosition();
             const bool shift = mShiftPressed > 0;
             const bool ctrl = mCtrlPressed > 0;
             if(e.type == SDL_QUIT) {
@@ -676,8 +703,7 @@ int eMainWindow::exec() {
                 const int pp = 25*res.multiplier();
                 const int wtt = tooltip.width();
                 const int htt = tooltip.height();
-                int mx, my;
-                SDL_GetMouseState(&mx, &my);
+                const auto [mx, my] = mousePosition();
                 int xtt;
                 int ytt;
                 if(mx > width()/2) {

@@ -40,7 +40,7 @@ public:
     SDL_Renderer* renderer() const { return mSdlRenderer; }
 
     void setResolution(const eResolution& res);
-    void setFullscreen(const bool f);
+    bool setFullscreen(const bool fullscreen);
 
     void startGameAction(eGameBoard* const board,
                          const eGameWidgetSettings& settings);
@@ -85,14 +85,13 @@ public:
     std::string leaderSaveDir() const;
 private:
     void clearWidgets();
+    SDL_Point mousePosition() const;
 
     eSettings mSettings;
 
     std::string mLeader;
 
     bool mQuit = false;
-    bool mFirstFullscrenSetting = true;
-    bool mFirstResolutionSetting = true;
 
     std::vector<eSlot> mSlots;
 

@@ -64,11 +64,15 @@ bool eMiniMap::mouseMoveEvent(const eMouseEvent& e) {
 //    mMouseY = e.y();
 
     {
-        int cx;
-        int cy;
-        SDL_GetMouseState(&cx, &cy);
-        const auto w = window()->window();
-        SDL_WarpMouseInWindow(w, cx - dx, cy - dy);
+        int windowX;
+        int windowY;
+        SDL_GetMouseState(&windowX, &windowY);
+        const auto renderer = window()->renderer();
+        float logicalX;
+        float logicalY;
+        SDL_RenderWindowToLogical(renderer, windowX, windowY, &logicalX, &logicalY);
+        SDL_RenderLogicalToWindow(renderer, logicalX - dx, logicalY - dy, &windowX, &windowY);
+        SDL_WarpMouseInWindow(window()->window(), windowX, windowY);
     }
 
     if(mChangeAction) mChangeAction();

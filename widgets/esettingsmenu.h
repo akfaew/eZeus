@@ -16,7 +16,7 @@ public:
                   eMainWindow* const window);
 
     using eApplyAction = std::function<void(const eSettings&)>;
-    using eFullscreenA = std::function<void(const bool)>;
+    using eFullscreenA = std::function<bool(const bool)>;
     void initialize(const eApplyAction& settingsA,
                     const eFullscreenA& fullscreenA);
 
