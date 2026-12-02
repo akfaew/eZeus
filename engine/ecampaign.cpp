@@ -185,6 +185,8 @@ bool eCampaign::loadStrings() {
                                   eGameDir::adventuresDir();
     const auto aDir = baseDir + mName + "/";
     const auto txtFile = aDir + mName + ".txt";
+    // Built-in adventures already loaded their text from the game's message catalog.
+    if(mIsPak && !mTitle.empty() && !std::filesystem::exists(txtFile)) return true;
     std::map<std::string, std::string> map;
     const bool r = sLoadStrings(txtFile, map);
     if(!r) return false;

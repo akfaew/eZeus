@@ -83,6 +83,11 @@ void eGameBoard::read(eReadStream& src) {
             src >> type;
             const auto c = eCharacter::sCreate(type, *this);
             c->read(src);
+            if(!c->tile()) {
+                // No tile owns this character while its saved references are resolved.
+                // The stream releases callback captures after all post-load callbacks run.
+                src.addPostFunc([c]() {});
+            }
         }
     }
 
