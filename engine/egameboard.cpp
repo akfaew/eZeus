@@ -14,6 +14,7 @@
 #include "buildings/etradepost.h"
 
 #include "buildings/esmallhouse.h"
+#include "buildings/eelitehousing.h"
 
 #include "buildings/epalace.h"
 #include "buildings/epalacetile.h"
@@ -279,6 +280,11 @@ void eGameBoard::updateAppealMapIfNeeded() {
         const auto cid = c.first;
         const auto finish = [this, cid](eHeatMap& map) {
             const auto c = boardCityWithId(cid);
+            for(const auto house : c->houses()) {
+                if(house->type() == eBuildingType::eliteHousing) {
+                    static_cast<eEliteHousing*>(house)->addNeighborAppeal(map);
+                }
+            }
             const auto& tiles = c->tiles();
             for(const auto t : tiles) {
                 const int dx = t->dx();

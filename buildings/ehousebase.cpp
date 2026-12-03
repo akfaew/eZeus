@@ -164,6 +164,9 @@ void eHouseBase::setLevel(const int l) {
     popData.incVacancies(nv - ov);
 
     evict();
+    if(type() == eBuildingType::eliteHousing && mPeople > 0) {
+        getBoard().scheduleAppealMapUpdate(cityId());
+    }
 }
 
 int eHouseBase::evict() {
@@ -184,8 +187,13 @@ void eHouseBase::setPeople(const int p) {
     board.incPopulation(cid, pc);
 
     const int vb = vacancies();
+    const bool occupancyChanged = (mPeople == 0) != (p == 0);
     mPeople = p;
     const int va = vacancies();
+
+    if(type() == eBuildingType::eliteHousing && mLevel > 0 && occupancyChanged) {
+        board.scheduleAppealMapUpdate(cid);
+    }
 
     const auto popData = board.populationData(cid);
     if(popData) {

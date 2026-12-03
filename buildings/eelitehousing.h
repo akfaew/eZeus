@@ -4,6 +4,7 @@
 #include "ehousebase.h"
 
 class eEliteCitizen;
+class eHeatMap;
 
 class eEliteHousing : public eHouseBase {
 public:
@@ -36,6 +37,8 @@ public:
     void timeChanged(const int by) override;
 
     void nextMonth() override;
+
+    void addNeighborAppeal(eHeatMap& map) const;
 
     int wine() const { return mWine; }
     int arms() const { return mArms; }

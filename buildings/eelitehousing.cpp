@@ -5,6 +5,7 @@
 #include "textures/egametextures.h"
 #include "elanguage.h"
 #include "enumbers.h"
+#include "etilehelper.h"
 #include "buildings/epalace.h"
 #include "characters/actions/esickdisgruntledaction.h"
 #include "characters/eelitecitizen.h"
@@ -238,12 +239,38 @@ void eEliteHousing::timeChanged(const int by) {
             spawnNoble();
         }
     }
+    if(mPeople > 0) mUpdateLevel += by;
     const int lupdate = 1000;
     if(mUpdateLevel > lupdate) {
         mUpdateLevel -= lupdate;
         updateLevel();
     }
     eHouseBase::timeChanged(by);
+}
+
+void eEliteHousing::addNeighborAppeal(eHeatMap& map) const {
+    if(mPeople == 0 || mLevel == 0) return;
+
+    // Original Zeus lowers the appeal by one every two tiles.
+    constexpr int appealByLevel[] = {0, 2, 3, 4, 6};
+    constexpr int range = 4;
+    const int value = appealByLevel[mLevel];
+    const auto& rect = tileRect();
+    const int lastX = rect.x + rect.w - 1;
+    const int lastY = rect.y + rect.h - 1;
+    for(int x = rect.x - range; x <= lastX + range; x++) {
+        const int dx = std::max({rect.x - x, x - lastX, 0});
+        for(int y = rect.y - range; y <= lastY + range; y++) {
+            const int dy = std::max({rect.y - y, y - lastY, 0});
+            const int distance = std::max(dx, dy);
+            if(distance == 0) continue;
+
+            int mapX;
+            int mapY;
+            eTileHelper::tileIdToDTileId(x, y, mapX, mapY);
+            map.addHeat(mapX, mapY, value - (distance - 1)/2);
+        }
+    }
 }
 
 void eEliteHousing::nextMonth() {
