@@ -34,6 +34,7 @@ public:
     void triremeLost() { mAbroad = false; }
     bool abroad() const { return mAbroad; }
     bool hasTrireme() const;
+    int constructionProgress() const;
     bool isAtWharf() const;
     eTrireme* trireme() const;
     bool canDispatchTrireme() const;

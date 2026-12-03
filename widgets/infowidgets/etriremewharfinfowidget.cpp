@@ -4,6 +4,7 @@
 
 #include "engine/egameboard.h"
 #include "elanguage.h"
+#include "estringhelpers.h"
 #include "widgets/eswitchbutton.h"
 
 void eTriremeWharfInfoWidget::initialize(eTriremeWharf* const b) {
@@ -41,6 +42,13 @@ void eTriremeWharfInfoWidget::initialize(eTriremeWharf* const b) {
     }
 
     addText(info);
+
+    if(!b->hasTrireme()) {
+        auto progress = b->triremeName() + " " + eLanguage::zeusText(178, 24);
+        eStringHelpers::replace(progress, "[percent_complete]",
+                               std::to_string(b->constructionProgress()) + "%");
+        addText(progress);
+    }
 
     addText(employmentInfo);
 

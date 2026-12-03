@@ -249,6 +249,15 @@ bool eTriremeWharf::hasTrireme() const {
     return mTrireme || mAbroad;
 }
 
+int eTriremeWharf::constructionProgress() const {
+    if(hasTrireme()) return 100;
+    const double stageProgress = std::clamp(
+        mTriremeBuildingTime/eNumbers::sTriremeWharfBuildTime, 0.0, 1.0);
+    const double progress = 100.0*(mTriremeBuildingStage + stageProgress)/
+                            eNumbers::sTriremeWharfBuildStages;
+    return std::clamp(static_cast<int>(progress), 0, 99);
+}
+
 eTrireme* eTriremeWharf::trireme() const {
     return mTrireme.get();
 }
