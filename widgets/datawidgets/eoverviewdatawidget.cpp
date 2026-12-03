@@ -462,26 +462,21 @@ void eOverviewDataWidget::addGodQuests() {
             }
             const auto heroName = eHero::sHeroName(q.fHero);
             const auto gw = gameWidget();
-            std::string heroNeededTmpl;
-            eStringHelpers::replace(heroNeededTmpl, "[hero_name]", heroName);
-            if(hh) {
-                const auto s = hh->stage();
-                if(s == eHeroSummoningStage::arrived) {
-                    const auto acceptA = [qq]() {
-                        qq->fulfill();
-                    };
-                    const auto title = eLanguage::zeusText(185, 121);
-                    auto text = eLanguage::zeusText(185, 122);
-                    eStringHelpers::replace(text, "[hero_name]", heroName);
-                    const auto questName = q.name();
-                    eStringHelpers::replace(text, "[god_quest]", questName);
-                    gw->showQuestion(title, text, acceptA);
-                } else {
-                    gw->showTip(pid, heroNeededTmpl);
-                }
-            } else {
-                gw->showTip(pid, heroNeededTmpl);
+            if(!hh || hh->stage() != eHeroSummoningStage::arrived) {
+                const auto& reason = eLanguage::zeusText(5, hh ? 169 : 166);
+                gw->showTip(pid, reason + " (" + heroName + ")");
+                return;
             }
+
+            const auto acceptA = [qq]() {
+                qq->fulfill();
+            };
+            const auto title = eLanguage::zeusText(185, 121);
+            auto text = eLanguage::zeusText(185, 122);
+            eStringHelpers::replace(text, "[hero_name]", heroName);
+            const auto questName = q.name();
+            eStringHelpers::replace(text, "[god_quest]", questName);
+            gw->showQuestion(title, text, acceptA);
         });
         mQuestButtons->addWidget(b);
     }
