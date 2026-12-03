@@ -64,6 +64,8 @@ public:
 
     const std::vector<eOrientation>& path() const { return mPath; }
     const std::vector<eOrientation>& reversePath() const { return mReversePath; }
+protected:
+    eCharacter* patroler() const { return mChar.get(); }
 private:
     bool spawn();
 

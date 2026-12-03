@@ -58,6 +58,12 @@ void eAgoraBase::read(eReadStream& src) {
     ePatrolBuildingBase::read(src);
     setMaxEmployees(0);
     fillSpaces();
+    // The base class resolves the saved patroler before this callback runs.
+    src.addPostFunc([this]() {
+        if(const auto peddler = dynamic_cast<ePeddler*>(patroler())) {
+            peddler->setAgora(this);
+        }
+    });
 }
 
 int eAgoraBase::add(const eResourceType type, const int count) {
